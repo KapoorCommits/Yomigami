@@ -6,9 +6,9 @@ Get the ZIP from the [latest release](https://github.com/KapoorCommits/Yomigami/
 
 ## First installation
 
-1. Download `Yomigami-0.5.0-Paperwhite12-Install.zip` and extract it on your computer.
+1. Download `Yomigami-0.6.0-Paperwhite12-Install.zip` and extract it on your computer.
 2. Connect the Kindle by USB.
-3. Copy `yomigami-0.5.0.tar.gz` to the top level of Kindle storage. Leave this archive packed.
+3. Copy `yomigami-0.6.0.tar.gz` to the top level of Kindle storage. Leave this archive packed.
 4. Copy `documents/Yomigami.sh` into the Kindle's `documents` folder.
 5. Eject the Kindle, unplug USB, and open **Yomigami** in the Kindle library.
 
@@ -18,7 +18,7 @@ The launcher checks the archive, installs the app and opens it. It refuses to ov
 
 1. Quit Yomigami and connect USB.
 2. Back up the entire `yomigami/data` folder to your computer. It contains your books, progress, settings and notes.
-3. Extract `Yomigami-0.5.0-Paperwhite12-Update.zip`.
+3. Extract `Yomigami-0.6.0-Paperwhite12-Update.zip`.
 4. Copy all extracted folders and the source archive to the top level of Kindle storage. Merge the `documents` folder with the existing one.
 5. Eject, unplug USB, then open **Update Yomigami**.
 6. When Yomigami opens, check your library and resume a book. You can then remove the temporary update book and update files listed in `START_HERE.txt`.

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0 - December 12, 2026
+
+- Open Manga and Books with a complete screen refresh, even when button animations are on.
+- Keep search results when going back from a series. Download the next five missing chapters and retry failed chapters by series.
+- Add Smart fit for manga and keep the original proportions. Existing reading preferences take priority.
+- Search Project Gutenberg through its official OPDS feed.
+- Refresh the library, reading controls, keyboard feedback and paper-boat cover.
+- Include optional browser launcher scripts and publish the experimental Mac companion separately in the source tree.
+
 ## 0.5.0 - November 18, 2026
 
 - Refine library, chapter, manga search, book discovery and download screens with shared rounded controls and calm grayscale cards.

@@ -1,47 +1,53 @@
-<p align="center"><img src="docs/images/banner.svg" alt="Yomigami: manga, PDFs and EPUBs on Kindle" width="800"></p>
+<p align="center"><img src="assets/icon.png" alt="Yomigami paper boat over an open book" width="146"></p>
 
-**Yomigami is a manga, PDF and EPUB reader for jailbroken Kindles.** It opens as its own book in your Kindle library. You do not need a separate KOReader installation.
+# Yomigami
 
-[Download](https://github.com/KapoorCommits/Yomigami/releases/latest) · [Install](docs/INSTALL.md) · [Reader guide](docs/READER_GUIDE.md) · [Report a bug](https://github.com/KapoorCommits/Yomigami/issues)
+Read manga, PDFs and EPUBs on a jailbroken Kindle. Open **Yomigami** from your Kindle library like any other book. Your chapters, notes and reading progress stay on the device.
 
-## What it does
+**[Download for Paperwhite 12](https://github.com/KapoorCommits/Yomigami/releases/latest)** · [Installation](docs/INSTALL.md) · [Reader guide](docs/READER_GUIDE.md) · [Report a problem](https://github.com/KapoorCommits/Yomigami/issues)
 
-- **Read manga and books.** Browse covers, choose a chapter, and return to your last page.
-- **Find manga.** Search 25 bundled source adapters, download individual chapters or a whole series, and manage the queue.
-- **Keep up with a series.** Check for new chapters and download them automatically. Checks run while Yomigami is open; missed checks catch up when you reopen it.
-- **Make pages fit.** Adjust crop, contrast, zoom, reading direction and EPUB font size. Each book keeps its own settings.
-- **Highlight and take notes.** Highlight selectable text in PDFs and EPUBs, then export your notes as Markdown. Image-only scans do not support text selection.
-- **Send books over Wi-Fi.** Scan a QR code with your phone or open the local address on a computer. Upload PDF, EPUB or CBZ files without USB.
-- **Manage storage.** See how much space each book uses, remove downloads, and restore books from Recently deleted.
-- **Read comfortably.** Use brightness and warmth controls, light or dark mode, configurable screen refresh, and an optional numeric app passcode.
+## On the Kindle
 
-Yomigami includes its own pinned KOReader runtime and Rakuyomi manga engine. Updating a separate KOReader installation does not update Yomigami's reader.
+<img src="docs/images/kindle-home.png" alt="Yomigami on the first shelf of a Kindle Paperwhite" width="460">
 
-## Screenshots
+| Library | Chapters | Reading manga |
+| --- | --- | --- |
+| ![Two books with bookmarks](docs/images/kindle-library.png) | ![Chapter list with Next 5](docs/images/kindle-chapters.png) | ![Smart fit with the toolbar hidden](docs/images/kindle-manga-reader.png) |
 
-Captured directly from a Kindle Paperwhite 12 at 1272 × 1696. The manga reader has its toolbar hidden. These are device screenshots, not mockups. Books shown are not included in the download.
+<details>
+<summary>Books and PDF reading</summary>
 
-| Books library | Manga reader |
+| Find a book | Read a PDF |
 | --- | --- |
-| <img src="docs/images/kindle-books-library.png" alt="EPUB books in the Yomigami library on Kindle" width="300"> | <img src="docs/images/kindle-manga-reader.png" alt="Manga open on Kindle with the toolbar hidden" width="300"> |
+| <img src="docs/images/kindle-books-library.png" alt="Book catalogs and import" width="300"> | <img src="docs/images/kindle-pdf.png" alt="HTTP Semantics open in the PDF reader" width="300"> |
 
-## Install
+</details>
 
-**Tested target: jailbroken Kindle Paperwhite 12th generation, firmware 5.18.5.0.1, with a working scriptlet book launcher.** Other Kindle models and firmware versions are unverified. The ZIP does not jailbreak your device.
+Captured on a Paperwhite 12. The Home image shows the top shelf. The reading examples are *Sakamoto Days*, chapter 3, and [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110). Neither book ships with the app.
 
-1. Open the [latest release](https://github.com/KapoorCommits/Yomigami/releases/latest).
-2. Download **Yomigami-0.5.0-Paperwhite12-Install.zip** for a first installation, or **Yomigami-0.5.0-Paperwhite12-Update.zip** if you already use Yomigami.
-3. Extract the ZIP on your computer and follow `START_HERE.txt`.
+## What you can do
 
-Use the named installer ZIP, not GitHub's automatic **Source code (zip)** download. The [installation guide](docs/INSTALL.md) explains which files to copy and how to back up your books.
+- **Read offline.** Search for manga, download one chapter, the next five or all missing chapters, and keep reading while the queue runs.
+- **Fit the artwork.** Smart fit trims white borders and keeps the whole page visible. Edge-to-edge fills the width and lets you scroll taller pages.
+- **Bring your own books.** Send a CBZ, PDF or EPUB over Wi-Fi, copy it over USB, or find a book in Project Gutenberg, Internet Archive or Open Textbook Library.
+- **Pick up where you left off.** A bookmark marks your last page. Save highlights in text-based books and export notes as Markdown.
+- **Set up each book separately.** Adjust reading direction, contrast, zoom and page fit. Change brightness, warmth and theme across the app.
 
-## A few things to know
+## Install or update
 
-This is a young project, tested on one Kindle model. Keep a backup of your library and reading data.
+Tested on a jailbroken **Kindle Paperwhite 12th generation running 5.18.5.0.1** with a working scriptlet launcher. Other devices are unverified. The ZIP does not jailbreak a Kindle.
 
-Manga sites can change, go offline or block requests. A bundled adapter does not guarantee that a site works today. See the [source list](docs/SOURCES.md). Online searches and downloads need Wi-Fi; downloaded books can be read offline. Downloads stop when the app closes. Scheduled checks do not wake a sleeping Kindle.
+1. Open [Releases](https://github.com/KapoorCommits/Yomigami/releases/latest). Choose the ZIP ending in **Install.zip** for a new Kindle or **Update.zip** for an existing copy. GitHub's automatic source ZIP is for developers.
+2. If you're updating, close Yomigami and back up `yomigami/data` first.
+3. Extract the ZIP on your computer and follow [the copy instructions](docs/INSTALL.md).
 
-The passcode locks the app interface; it does not encrypt files. DRM-protected books and OCR are not supported. Yomigami does not change the stock Kindle Home screen.
+Yomigami bundles a private KOReader runtime and the Rakuyomi manga engine. You can update a separate KOReader installation independently.
+
+## Limits
+
+Sources can go offline. Scheduled checks run while Yomigami is open and catch up after you reopen it. The passcode locks the interface but does not encrypt files. Scans need selectable text for highlighting. DRM is unsupported.
+
+The [experimental browser](docs/BROWSER.md) needs a separate engine image. The reader ZIP includes the integration scripts only. The [Mac companion](remote-browser/README.md) is a developer preview.
 
 ## Build and contribute
 

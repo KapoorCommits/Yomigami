@@ -21,13 +21,13 @@ end
 function V:onNext()self.page=math.min(math.max(1,math.ceil(#self.rows/self.per)),self.page+1);UI:setDirty(self,'partial');return true end
 function V:paintTo(bb)
     local a=self.owner;local s=function(n)return a:s(n)end;local p=s(28);local w=a.w-2*p;self.hits={};bb:fill(BB.COLOR_WHITE)
-    a:label(bb,'Your storage',p,s(32),28,true,w-s(60));self:button(bb,'close','×',a.w-p-s(46),s(26),s(46),s(42),function()self:onClose()end)
+    a:label(bb,'Storage',p,s(32),28,true,w-s(60));self:button(bb,'close','×',a.w-p-s(46),s(26),s(46),s(42),function()self:onClose()end)
     a:centerLabel(bb,T.format(T.free(a.root))..' free',p,s(98),w,s(45),24,true)
     a:centerLabel(bb,'Books '..T.format(self.library_bytes)..' · Downloads '..T.format(self.partial)..' · Trash '..T.format(self.trash),p,s(152),w,s(32),11,false)
     a:label(bb,'Largest first · Tap a book for actions',p,s(208),12,false,w)
     for slot=1,self.per do local row=self.rows[(self.page-1)*self.per+slot]
         if row then local y=s(247)+(slot-1)*s(72);local b=row.book
-            bb:paintRect(p,y,w,s(62),BB.Color8(246));a:centerLabel(bb,b.title,p,y+s(3),w,s(28),15,true)
+            require('appearance').card(bb,a,p,y,w,s(62),false);a:centerLabel(bb,b.title,p,y+s(3),w,s(28),15,true)
             a:centerLabel(bb,T.format(row.bytes)..' · '..(b.chapters and #b.chapters..' chapters' or b.format),p,y+s(32),w,s(24),11,false)
             self:hit('storage-'..slot,p,y,w,s(62),function()self:onClose();a:bookActions(b)end)
         end

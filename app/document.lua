@@ -45,16 +45,17 @@ function D:render(number, width, height, mode, offset, magnification, horizontal
         local w,h=page:getSize(dc)
         assert(w>0 and h>0, 'Invalid page size')
         local crop={x=0,y=0,w=1,h=1}
-        if autocrop or mode=='edge' then
+        local tight=mode=='edge' or mode=='smart'
+        if autocrop or tight then
             self.crop_bounds=self.crop_bounds or {}
-            local crop_key=number..(mode=='edge' and '/tight' or '/safe')
+            local crop_key=number..(tight and '/tight' or '/safe')
             crop=self.crop_bounds[crop_key]
             if not crop then
                 local preview=DC.new();preview:setZoom(math.min(768/w,768/h))
                 local bw=math.max(1,math.floor(w*preview:getZoom()));local bh=math.max(1,math.floor(h*preview:getZoom()))
                 local thumb=page:draw_new(preview,bw,bh,0,0)
-                crop=require('crop').bounds(thumb,mode=='edge');thumb:free()
-                if mode=='edge' then
+                crop=require('crop').bounds(thumb,tight);thumb:free()
+                if tight then
                     -- Preserve selectable text even when preview antialiasing makes it faint.
                     local text_ok,lines=pcall(page.getPageText,page)
                     if text_ok then
@@ -73,7 +74,8 @@ function D:render(number, width, height, mode, offset, magnification, horizontal
         end
         local original_w,original_h=w,h
         w=w*crop.w;h=h*crop.h
-        local zoom=(mode=='width' or mode=='edge' or autocrop) and width/w or math.min(width/w,height/h)
+        -- Smart fit keeps a complete page at its original aspect ratio.
+        local zoom=(mode=='width' or mode=='edge' or (autocrop and mode~='smart')) and width/w or math.min(width/w,height/h)
         zoom=zoom*math.max(1,math.min(magnification or 1,4))
         dc:setZoom(zoom)
         if contrast and contrast~=1 then dc:setGamma(math.max(.5,math.min(2,contrast))) end

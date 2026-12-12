@@ -12,8 +12,11 @@ function B:search()
     self:fetch('@books/search','POST',{root=self.owner.root,source=self.source or 'gutenberg',query=self.query,page=self.remote_page},function(data)self.results=data.books;self.has_more=data.more;self.page=1 end)
 end
 function B:chooseSource(source)
-    self.request_generation=(self.request_generation or 0)+1;self.source=source;self.query=nil;self.results=nil;self.error=nil;self.page=1;UI:setDirty(self,'full')
-    self.owner:input('Search '..(source=='gutenberg' and 'Gutenberg ebooks' or source=='zlib' and 'Z-Library' or source=='textbooks' and 'Open Textbook Library' or 'Internet Archive PDFs'),function(q)if not self.closed then self.query=q;self.remote_page=1;self:search()end end)
+    self.request_generation=(self.request_generation or 0)+1;self.source=source;self.loading=false;self.has_more=false;self.query=nil;self.results=nil;self.error=nil;self.page=1;UI:setDirty(self,'partial')
+    self.owner:input('Search '..(source=='gutenberg' and 'Gutenberg ebooks' or source=='zlib' and 'Z-Library' or source=='textbooks' and 'Open Textbook Library' or 'Internet Archive PDFs'),function(q)
+        q=(q or ''):match('^%s*(.-)%s*$')
+        if not self.closed and q~='' then self.query=q;self.remote_page=1;self:search()end
+    end)
 end
 function B:download(book)
     local a=self.owner;local T=require('book_transfer');a:message('Checking download size…')
@@ -75,10 +78,10 @@ function B:paintTo(bb)
     local a=self.owner;local s=function(n)return a:s(n)end;local p=s(28);local w=a.w-2*p
     self.hits={};bb:paintRect(0,0,a.w,a.h,BB.COLOR_WHITE)
     a:label(bb,'PDFs & ebooks',p,s(32),28,true,w-s(70));self:button(bb,'close','×',a.w-s(74),s(26),s(46),s(42),function()self:onClose()end)
-    a:label(bb,'Stories, ideas and entire worlds.',p,s(82),13,false,w)
+    a:label(bb,'Import a file or search a catalog.',p,s(82),13,false,w)
     if not self.query then
         local rows={
-            {'import','Import PDF From Anywhere','Phone or computer · Scan QR or use Wi-Fi',function()
+            {'import','Import over Wi-Fi','Phone or computer · Scan QR or use Wi-Fi',function()
                 require('wifi_receive').show(a,function()self:onClose()end)
             end},
             {'gutenberg','Project Gutenberg','EPUB classics · Free downloads',function()self:chooseSource('gutenberg')end},
@@ -95,13 +98,17 @@ function B:paintTo(bb)
         }
         for i,row in ipairs(rows)do local y=s(130)+(i-1)*s(88)
             require('appearance').card(bb,a,p,y,w,s(76),i==1)
-            a:centerLabel(bb,row[2],p,y+s(9),w,s(30),17,true);a:centerLabel(bb,row[3],p,y+s(42),w,s(25),12,false)
+            local art=require('appearance')
+            art.icon(bb,i==1 and 'download' or 'book',p+s(32),y+s(38),s(26),BB.COLOR_BLACK,s(1.5))
+            a:label(bb,row[2],p+s(62),y+s(12),17,true,w-s(115))
+            a:label(bb,row[3],p+s(62),y+s(42),12,false,w-s(115))
+            art.icon(bb,'next',p+w-s(28),y+s(38),s(17),BB.COLOR_BLACK,s(1.5))
             self:hit(row[1],p,y,w,s(76),row[4])
         end
         return
     end
     self:button(bb,'search',self.query,p,s(118),w-s(56),s(48),function()self:chooseSource(self.source)end)
-    self:button(bb,'clear','×',a.w-p-s(46),s(118),s(46),s(48),function()self.query=nil;self.results=nil;self.request_generation=(self.request_generation or 0)+1;self.loading=false;UI:setDirty(self,'full')end)
+    self:button(bb,'clear','×',a.w-p-s(46),s(118),s(46),s(48),function()self.query=nil;self.results=nil;self.request_generation=(self.request_generation or 0)+1;self.loading=false;UI:setDirty(self,'partial')end)
     a:label(bb,self.loading and 'Searching…' or self.error and 'Unavailable · Try again' or (#(self.results or {})==0 and 'No matching files on this page · Try next page' or 'Tap a book to download'),p,s(190),12,false,w)
     if self.error then self:button(bb,'error-details','Why did this fail?',p,s(230),w,s(44),function()a:message(self.error)end)end
     local items=self.error and {} or self.results or {}

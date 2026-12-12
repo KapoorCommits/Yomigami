@@ -4,7 +4,7 @@ local V=require('discover'):extend{covers_fullscreen=true}
 function V:init()
     self.per=6;self.page=1;require('discover').init(self)
     self.tick=function()if self.closed then return end
-        local key={};for _,j in ipairs(self.owner.state.book_queue)do local _,p=T.paths(self.owner.root,j.id);local m=Store.load(p,{});key[#key+1]=j.status..':'..math.floor((m.bytes or 0)/1048576)..':'..tostring(m.total)end
+        local key={};for i=(self.page-1)*self.per+1,math.min(self.page*self.per,#self.owner.state.book_queue)do local j=self.owner.state.book_queue[i];local _,p=T.paths(self.owner.root,j.id);local m=j.status=='complete' and {} or Store.load(p,{});key[#key+1]=j.status..':'..math.floor((m.bytes or 0)/1048576)..':'..tostring(m.total)end
         key=table.concat(key,'|');if key~=self.previous then self.previous=key;if UI:getTopmostVisibleWidget()==self then UI:setDirty(self,'fast')end end;UI:scheduleIn(2,self.tick)
     end;UI:scheduleIn(2,self.tick)
 end
@@ -15,7 +15,7 @@ function V:paintTo(bb)
     local a=self.owner;local s=function(n)return a:s(n)end;local p=s(28);local w=a.w-2*p;self.hits={};bb:fill(BB.COLOR_WHITE)
     a:label(bb,'Book downloads',p,s(32),26,true,w-s(60));self:button(bb,'close','×',a.w-p-s(46),s(26),s(46),s(42),function()self:onClose()end)
     a:label(bb,T.format(T.free(a.root))..' free · Partial files survive restarts',p,s(92),12,false,w)
-    if #a.state.book_queue==0 then a:centerLabel(bb,'Your next book starts in PDFs.',p,s(210),w,s(60),18,false)end
+    if #a.state.book_queue==0 then a:centerLabel(bb,'No book downloads yet.',p,s(210),w,s(60),18,false)end
     for slot=1,self.per do local j=a.state.book_queue[(self.page-1)*self.per+slot]
         if j then local y=s(155)+(slot-1)*s(76);local _,mp=T.paths(a.root,j.id);local m=Store.load(mp,{});local total=m.total or j.total;local bytes=j.status=='complete' and total or m.bytes or 0
             require('appearance').card(bb,a,p,y,w,s(67),j.status=='active');a:centerLabel(bb,j.book.title,p,y+s(3),w,s(29),16,true)

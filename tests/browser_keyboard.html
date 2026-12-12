@@ -1,0 +1,39 @@
+<!doctype html><meta charset="utf-8"><title>Keyboard layering test</title>
+<style>dialog{width:80vw;height:95vh}#popup{position:fixed;inset:0;z-index:2147483647;background:white}input{font-size:24px}</style>
+<input id="plain"><dialog id="modal"><input id="field"></dialog><div id="popup" hidden><input id="popfield"></div><div id="pop" popover="manual">Website popover</div><pre id="results"></pre>
+<script>
+const original=Element.prototype.attachShadow;
+Element.prototype.attachShadow=function(o){return original.call(this,{...o,mode:'open'})};
+globalThis.chrome={runtime:{sendMessage:()=>Promise.resolve([])},storage:{local:{get:d=>Promise.resolve(d)},onChanged:{addListener:()=>{}}}};
+</script>
+<script src="layouts.js"></script><script src="kit.js"></script>
+<script>
+(async()=>{
+const out=[],wait=()=>new Promise(r=>setTimeout(r,100));
+const host=document.querySelector('touchkit-root');
+function check(label,input){
+ const kb=host.shadowRoot.querySelector('#kb');const key=[...kb.querySelectorAll('button')].find(b=>b.textContent==='q');
+ const r=key.getBoundingClientRect();
+ const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+ key.click();
+ out.push(label+': '+(hit===host&&input.value==='q'?'PASS':'FAIL')+' hit='+hit?.tagName+' value='+input.value);
+}
+try {
+plain.focus();await wait();check('ordinary page',plain);
+const keyBefore=host.shadowRoot.querySelector('#kb button');
+globalThis.__touchkitApi.showKeyboard(false);
+globalThis.__touchkitApi.showKeyboard(true,plain);
+out.push('keyboard reuse: '+(keyBefore===host.shadowRoot.querySelector('#kb button')?'PASS':'FAIL'));
+plain.value='';
+const q=[...host.shadowRoot.querySelectorAll('#kb button')].find(b=>b.textContent==='q');
+for(let i=0;i<20;i++) q.click();
+out.push('rapid input: '+(plain.value==='q'.repeat(20)?'PASS':'FAIL'));
+
+popup.hidden=false;popfield.focus();await wait();check('high z-index popup',popfield);popup.hidden=true;
+modal.showModal();field.focus();await wait();check('native modal',field);
+pop.showPopover();await wait();field.value='';check('later popover',field);pop.hidePopover();modal.close();
+plain.value='';plain.focus();await wait();check('after modal closed',plain);
+} catch(e){out.push('ERROR '+e.stack)}
+results.textContent=out.join('\n');document.title='COMPLETE';
+})();
+</script>

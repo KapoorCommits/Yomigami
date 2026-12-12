@@ -21,12 +21,12 @@ function O:paintTo(bb)
     self.hits={};bb:paintRect(0,0,a.w,a.h,BB.COLOR_WHITE)
     a:label(bb,'Reading options',s(28),s(30),28,true,a.w-s(125))
     self:button(bb,'close','×',a.w-s(74),s(28),s(46),s(42),function()self:onClose()end)
-    a:label(bb,a.doc and 'Saved for this book · Light and theme stay global.' or 'Defaults for books without saved settings.',s(28),s(77),13,false,a.w-s(56))
+    a:label(bb,a.doc and 'This book · Light and theme apply everywhere.' or 'Default settings for new books.',s(28),s(77),13,false,a.w-s(56))
     bb:paintRect(s(28),s(110),a.w-s(56),1,BB.Color8(175))
     local function row(id,label,y,value,min,max,enabled,set,toggle)
         a:label(bb,label,s(28),y,18,true,s(240))
         if not enabled then a:label(bb,'Unavailable',s(28),y+s(42),13,false,s(350));return end
-        a:centerLabel(bb,tostring(value),s(260),y,s(80),s(30),15,true)
+        a:centerLabel(bb,tostring(value)..(id=='brightness' and '' or '%'),s(260),y,s(80),s(30),15,true)
         self:button(bb,id..'-toggle',id=='contrast' and 'Reset' or value>0 and 'On' or 'Off',a.w-s(104),y-s(3),s(76),s(34),toggle,id~='contrast' and value>0)
         local x=s(88);local w=a.w-s(176);local sy=y+s(57)
         self:button(bb,id..'-minus','−',s(28),sy-s(21),s(42),s(42),function()set(math.max(min,value-1))end)
@@ -43,15 +43,15 @@ function O:paintTo(bb)
     end)
     local function contrast(v)a.state.contrast=v/100;a:save();if a.doc then a:renderPage()end;dirty()end
     row('contrast','Contrast',s(352),math.floor((a.state.contrast or 1)*100+.5),50,200,true,contrast,function()contrast(100)end)
-    a:label(bb,'100 is the original page tone.',s(28),s(438),11,false,a.w-s(56))
+    a:label(bb,'100% keeps the original contrast.',s(28),s(438),11,false,a.w-s(56))
     local y=s(464);local gap=s(12);local w=math.floor((a.w-s(56)-gap)/2);local h=s(44)
     local function choice(id,text,col,row,fn,active)
         self:button(bb,id,text,s(28)+(col-1)*(w+gap),y+(row-1)*s(50),w,h,fn,active)
     end
     if a.doc then
-        local function fit(mode)a.state.fit=mode;a.zoom=1;a.pan_x=0;a.nav.offset=0;a:renderPage();a:save();if UI:getTopmostVisibleWidget()==self then dirty()else a:refresh()end end
-        choice('fit-page','Fit page',1,1,function()fit('page')end,a.state.fit=='page')
-        choice('fit-width',a.state.fit=='edge' and 'Edge-to-edge ▾' or 'Fit width ▾',2,1,function()
+        local function fit(mode)a.state.fit=mode;a.state.autocrop=false;a.zoom=1;a.pan_x=0;a.nav.offset=0;a:renderPage();a:save();if UI:getTopmostVisibleWidget()==self then dirty()else a:refresh()end end
+        choice('fit-smart','Smart fit',1,1,function()fit('smart')end,a.state.fit=='smart')
+        choice('fit-width',a.state.fit=='edge' and 'Edge-to-edge ▾' or a.state.fit=='page' and 'Fit page ▾' or 'Page fit ▾',2,1,function()
             self:onClose();a:menu('Page fit',{
                 {text='Fit whole page · keep all content visible',callback=function()fit('page')end},
                 {text='Fit width · scroll taller pages',callback=function()fit('width')end},
@@ -62,9 +62,9 @@ function O:paintTo(bb)
         choice('ltr','Left to right',2,2,function()a.state.direction='ltr';a:save();dirty()end,a.state.direction=='ltr')
         choice('zoom','Zoom',1,3,function()self:onClose();a:zoomMenu()end)
         choice('jump','Go to page',2,3,function()self:onClose();a:jumpDialog()end)
-        choice('animation','Page animation: '..(a.state.animation==false and 'Off' or 'On'),1,4,function()a.state.animation=a.state.animation==false;a:save();dirty()end)
-        choice('crop','Auto-crop: '..(a.state.fit=='edge' and 'Tight' or a.state.autocrop and 'On' or 'Off'),2,4,function()if a.state.fit=='edge' then a.state.fit='width';a.state.autocrop=false else a.state.autocrop=not a.state.autocrop end;a.nav.offset=0;a:renderPage();a:save();dirty()end,a.state.fit=='edge' or a.state.autocrop)
-        choice('prefetch','Pre-render: '..(a.state.prefetch==false and 'Off' or 'On'),1,5,function()a.state.prefetch=a.state.prefetch==false;a:clearPageCache();a:renderPage();a:save();dirty()end,a.state.prefetch~=false)
+        choice('animation','Motion · '..(a.state.animation==false and 'Off' or 'On'),1,4,function()a.state.animation=a.state.animation==false;a:save();dirty()end)
+        choice('crop','Crop · '..((a.state.fit=='edge' or a.state.fit=='smart') and 'Tight' or a.state.autocrop and 'On' or 'Off'),2,4,function()if a.state.fit=='smart' then fit('page');return elseif a.state.fit=='edge' then a.state.fit='width';a.state.autocrop=false else a.state.autocrop=not a.state.autocrop end;a.nav.offset=0;a:renderPage();a:save();dirty()end,a.state.fit=='edge' or a.state.fit=='smart' or a.state.autocrop)
+        choice('prefetch','Preload · '..(a.state.prefetch==false and 'Off' or 'On'),1,5,function()a.state.prefetch=a.state.prefetch==false;a:clearPageCache();a:renderPage();a:save();dirty()end,a.state.prefetch~=false)
         choice('more','Text, notes & controls',2,5,function()self:onClose();a:extraReaderOptions()end)
         choice('theme',a.state.dark_mode and 'Dark mode' or 'Light mode',1,6,function()a.state.dark_mode=not a.state.dark_mode;require('device').screen:toggleNightMode();a:save();UI:setDirty(self,'full')end,a.state.dark_mode)
         choice('passcode','Passcode',2,6,function()self:onClose();require('passcode_ui').settings(a)end)
@@ -76,7 +76,7 @@ function O:paintTo(bb)
     end
 end
 function O:onTap(_,g)
-    for _,h in ipairs(self.hits) do if g.pos.x>=h.x and g.pos.x<h.x+h.w and g.pos.y>=h.y and g.pos.y<h.y+h.h then h.fn(g.pos.x);break end end
+    for _,h in ipairs(self.hits) do if g.pos.x>=h.x and g.pos.x<h.x+h.w and g.pos.y>=h.y and g.pos.y<h.y+h.h then require('appearance').press(self,h);h.fn(g.pos.x);break end end
     return true
 end
 function O.show(owner) UI:show(O:new{owner=owner}) end

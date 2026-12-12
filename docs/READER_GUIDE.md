@@ -1,6 +1,10 @@
 # Reader guide
 
-This describes the latest development source. The published 0.4.0 installer predates many of these features.
+## Find a book
+
+Tap **Manga**, search for a title and pick a source. Choose a chapter, **Next 5**, or **Download all**. Next 5 takes the first five missing chapters in order. The queue skips chapters already downloaded or waiting. Tap **Run in background** to read while Yomigami stays open.
+
+Tap **Books** to search Project Gutenberg, Open Textbook Library or Internet Archive. You can also paste a direct HTTPS link or import a file over Wi-Fi.
 
 ## Highlights and notes
 
@@ -32,38 +36,18 @@ Crop, contrast, direction and zoom are saved per book or manga series. EPUB font
 
 Options also provides separate manga/text refresh intervals, tap zones, optional pre-rendering and a book-cover sleep screen. In whole-page-forward mode, double-tap to reveal the toolbar.
 
-## Tighter page fit (October 11 development update)
+## Fit manga to the screen
 
-Open **Options → Fit width ▾ → Edge-to-edge**. This removes detected blank borders and fills the screen width, with a tiny safety allowance around content. Selectable PDF text is also included in the crop bounds so faint text is not removed simply because the preview missed it. The setting is remembered for each book or series.
+Open **Options → Smart fit** to trim blank borders and see the whole page at once. New manga use this setting by default. Your saved choices stay in place.
 
-If a page is taller than the screen, turn or swipe to see its lower part before the next page. No content is deliberately discarded to force a full-screen shape. A watermark or printing mark near an edge can leave some blank space because the reader preserves it. Choose **Fit page** with **Auto-crop off** to see the entire original page at once.
+For full width, open the menu beside Smart fit and choose **Edge-to-edge**. On a tall page, tap again to see the bottom before moving to the next page. Smart fit may leave narrow margins when the page and screen have different proportions. Neither mode stretches the art. If a faint mark disappears, choose **Fit whole page** to see the uncropped original.
 
-Diagonal swipes now work like horizontal swipes. The hardware page transition also covers scrolling within a tall page. Scheduled full refreshes still briefly flash to clear ghosting; they intentionally do not animate.
+## Manage downloads and updates
 
-Page turns refresh before saving progress. Small reading-position checkpoints are written after 250 milliseconds of inactivity, avoiding a rewrite of the entire library state on every turn. They are recovered at startup and folded into the main state when leaving a book, quitting or suspending. An unexpected loss of power during that short interval can lose the most recent turn, while the last durable save and backup remain available. Pre-rendering starts after a short idle interval and yields between pages. Physical animation smoothness still needs confirmation on the Kindle.
+Under **Downloads**, pause new jobs, retry failures or run downloads in the background. **Cancel all series** stops unfinished manga downloads across the queue. **Clear failed & queued** removes waiting, failed and cancelled entries. Completed books stay in the library.
 
-## Clear the download queue
+Automatic checks run on Sunday at 10 PM and Monday at 6 PM India time by default. If you miss a check, Yomigami catches up when it reopens. You can choose a six-hour interval or disable automatic downloads for a series. Checks do not wake the Kindle.
 
-In manga **Downloads**, choose **Cancel all** to stop active and waiting chapters, or **Clear failed & queued** to remove failed, waiting and cancelled entries. Completed books are kept. Clearing does not stop active jobs: use Cancel all first if you want an empty unfinished queue.
+## Quick highlights
 
-PDF/EPUB downloads have the same controls under **Cancel all / Clear failed & queued**. Cancelled book transfers remove their partial files. Manga cleanup removes known incomplete chapter archives; source-engine image caches are not erased indiscriminately. Each bulk action asks for confirmation.
-
-Download screens perform one full refresh when opened, then update only as progress changes. Background screens do not draw over menus.
-
-## Search, new chapters and quick highlights (November 12)
-
-Manga search puts exact titles first within the results returned by the sources, then phrase matches, all-word matches and broader matches. The clear icon sits inside the search field without a square border and clears the results as well as the query.
-
-Online manga already downloaded into your library automatically check for new chapters while Yomigami is running. Checks start shortly after launch and run at most once per series every six hours. Opening the online chapter list also detects new chapters immediately. New chapters enter Downloads and join the library once their download completes. Normal pause, storage and download rules still apply. This does not wake a sleeping Kindle or run after quitting Yomigami.
-
-The first successful check uses the highest downloaded chapter number to avoid downloading the whole missing back catalogue. Without usable chapter numbers, that check establishes a baseline and later unseen chapter IDs are added. To turn this off for a series, open Library → + → Followed series / Check updates, select the series and switch Auto-download new chapters off.
-
-In a text-based PDF or EPUB, double-tap a paragraph to save a grey highlight directly on the page. Crop, zoom and scroll position are accounted for. Paragraph boundaries are inferred from line spacing and indentation; use Select text for precise selection in complex layouts. Repeated double-taps do not create duplicate highlights. Image-only scans have no selectable text and need OCR before this can work. Manga keeps immediate page taps; text books wait briefly to distinguish a single tap from a double tap.
-
-## Weekly chapter schedule (November 16 update)
-
-Automatic library checks default to Sunday at 10 PM and Monday at 6 PM, India time (UTC+05:30). Select the weekly schedule or the previous six-hour interval in Library → + → Followed series / Check updates → Automatic download schedule.
-
-Checks run in the background while Yomigami is running. If a slot was missed, the latest due check catches up after reopening. Successful checks are recorded per series so they do not repeat during that slot; failed checks retry no more often than every 15 minutes. Only eligible library series are checked. Existing pause, disk-space, duplicate prevention and per-series opt-out rules still apply.
-
-This update does not install a system service, wake a sleeping Kindle, turn Wi-Fi on automatically, or run after the app exits. Wake alarms, unattended Wi-Fi and independent engine startup still require hardware integration and validation. A weekly UI timer alone must not be described as an always-running scheduler.
+Double-tap a paragraph in a text-based PDF or EPUB to highlight it. For more precise selection, hold the page and use the text viewer.

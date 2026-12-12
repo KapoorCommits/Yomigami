@@ -15,6 +15,7 @@ local Catalog=require('catalog')
 local App=Input:extend{name='Yomigami',is_always_active=true}
 function App:init()
     self.root=assert(os.getenv('YOMIGAMI_HOME'))
+    Device.input.disable_double_tap=true
     self.w,self.h=Device.screen:getWidth(),Device.screen:getHeight()
     self.scale=self.w/600
     self.dimen=Geom:new{x=0,y=0,w=self.w,h=self.h}
@@ -51,7 +52,9 @@ function App:save()
     return ok,err
 end
 function App:message(text) UI:show(Info:new{text=tostring(text),timeout=5}) end
-function App:refresh() UI:setDirty(self,'full') end
+function App:refresh()
+    UI:setDirty(self,self.doc and 'full' or 'partial')
+end
 function App:refreshPage(delta,result)
     self.turns_since_full=(self.turns_since_full or 0)+1
     local interval=self.state[self.book and self.book.format=='CBZ' and 'refresh_manga' or 'refresh_text'] or 6
@@ -93,10 +96,11 @@ function App:scan()
     if self.screen_name=='library' and UI:getTopmostVisibleWidget()==self then self:refresh() end
 end
 function App:items()
+    if self.filter=='All' then return self.books end
     local out={}
     for _,b in ipairs(self.books) do
-        local p=self:bookmarkFor(b)
-        if self.filter=='All' or self.filter=='PDFs' and b.format=='PDF'
+        local p=self.filter=='Reading' and self:bookmarkFor(b)
+        if self.filter=='PDFs' and b.format=='PDF'
             or self.filter=='EPUBs' and b.format=='EPUB'
             or self.filter=='Manga' and b.format=='CBZ'
             or self.filter=='Reading' and p and p.page<p.count then out[#out+1]=b end
@@ -104,12 +108,12 @@ function App:items()
     return out
 end
 function App:label(bb,text,x,y,size,bold,width,white)
-    local t=Text:new{text=tostring(text),face=Font:getFace(bold and 'tfont' or 'cfont',size),
+    local t=Text:new{text=tostring(text),face=Font:getFace(bold and size>=22 and 'NotoSerif-Bold.ttf' or bold and 'tfont' or 'cfont',size),
         bold=bold or false,max_width=width,padding=0,fgcolor=white and BB.COLOR_WHITE or BB.COLOR_BLACK}
     t:paintTo(bb,x,y); t:free()
 end
 function App:centerLabel(bb,text,x,y,w,h,size,bold,white)
-    local t=Text:new{text=tostring(text),face=Font:getFace(bold and 'tfont' or 'cfont',size),
+    local t=Text:new{text=tostring(text),face=Font:getFace(bold and size>=22 and 'NotoSerif-Bold.ttf' or bold and 'tfont' or 'cfont',size),
         bold=bold or false,max_width=w-self:s(12),padding=0,fgcolor=white and BB.COLOR_WHITE or BB.COLOR_BLACK}
     local d=t:getSize()
     t:paintTo(bb,x+math.floor((w-d.w)/2),y+math.floor((h-d.h)/2));t:free()
@@ -146,15 +150,23 @@ function App:paintTo(bb,x,y)
     self.hits={};self.book_hits={}; bb:paintRect(0,0,self.w,self.h,BB.COLOR_WHITE)
     if self.screen_name=='reader' then return self:paintReader(bb) end
     local p=self:s(28)
-    self:label(bb,'Yomigami',p,self:s(25),34,true,self.w-p*2)
-    self:label(bb,'Your library',p,self:s(75),13,false,self.w-p*2)
-    self:button(bb,'Mangas',self.w-self:s(310),self:s(30),self:s(82),function() self:showSources() end)
-    self:button(bb,'PDFs',self.w-self:s(218),self:s(30),self:s(76),function() self:showBooks() end)
+    require('appearance').icon(bb,'book',p+self:s(17),self:s(51),self:s(39),BB.COLOR_BLACK,self:s(2))
+    self:label(bb,'Yomigami',p+self:s(46),self:s(26),30,true,self:s(204))
+    bb:paintRect(p,self:s(88),self.w-2*p,self:s(1),BB.Color8(185))
+    self:button(bb,'Browser',self.w-self:s(116),self:s(101),self:s(88),function() require('browser').show(self) end,true)
+    self:button(bb,'Manga',self.w-self:s(310),self:s(30),self:s(82),function() self:showSources() end)
+    self:button(bb,'Books',self.w-self:s(218),self:s(30),self:s(76),function() self:showBooks() end)
     self:button(bb,'+',self.w-self:s(132),self:s(30),self:s(44),function() self:libraryActions() end)
     self:button(bb,'×',self.w-self:s(78),self:s(30),self:s(48),function() self:quit() end)
     local filters={'All','Reading','Manga','PDFs','EPUBs'}
     for i,f in ipairs(filters) do
-        self:button(bb,f,p+(i-1)*self:s(91),self:s(108),self:s(82),function() if self.filter~=f then self.filter=f;self.shelf=1;self:refresh() end end,self.filter==f)
+        local x=p+(i-1)*self:s(89)
+        local w=self:s(82)
+        self:centerLabel(bb,f,x,self:s(101),w,self:s(44),14,self.filter==f)
+        if self.filter==f then bb:paintRoundedRect(x+self:s(12),self:s(144),w-self:s(24),self:s(3),BB.COLOR_BLACK,self:s(1)) end
+        self:hit(x,self:s(101),w,self:s(44),function()
+            if self.filter~=f then self.filter=f;self.shelf=1;self:refresh() end
+        end)
     end
     local books=self:items()
     local rows=2; local cols=3; local per=rows*cols
@@ -163,9 +175,8 @@ function App:paintTo(bb,x,y)
     local top=self:s(169); local foot=self.h-self:s(76)
     local ch=math.floor((foot-top-self:s(24))/2)
     if #books==0 then
-        self:label(bb,'Your next story starts here.',p,self:s(230),24,true,self.w-p*2)
-        self:label(bb,'Add PDFs, EPUBs and CBZs with +, or discover Mangas.',p,self:s(276),16,false,self.w-p*2)
-        self:label(bb,'Books stay on your Kindle for offline reading.',p,self:s(308),14,false,self.w-p*2)
+        self:centerLabel(bb,self.filter=='All' and 'Your library is empty' or 'Nothing here yet',p,self:s(270),self.w-p*2,self:s(55),24,true)
+        self:centerLabel(bb,'Choose Books or Manga, or tap + to import a file.',p,self:s(332),self.w-p*2,self:s(40),15,false)
     end
     for slot=1,per do
         local book=books[(self.shelf-1)*per+slot]
@@ -193,7 +204,8 @@ function App:paintTo(bb,x,y)
         end
     end
     bb:paintRect(p,foot,self.w-2*p,1,BB.Color8(160))
-    self:label(bb,#books..' books  /  '..self.shelf..' of '..pages,p,foot+self:s(19),12,false,self:s(230))
+    self:label(bb,#books..(#books==1 and ' book' or ' books')..(pages>1 and ('   ·   '..self.shelf..' / '..pages) or ''),p,foot+self:s(19),12,false,self:s(230))
+    if pages==1 then return end
     self:button(bb,'‹',self.w-self:s(142),foot+self:s(12),self:s(48),function() self:changeShelf(-1) end,false,self.shelf<=1)
     self:button(bb,'›',self.w-self:s(78),foot+self:s(12),self:s(48),function() self:changeShelf(1) end,false,self.shelf>=pages)
 end
@@ -221,7 +233,7 @@ function App:openBook(book,password)
     if saved and document.reflowable and saved.count~=document.count then page=math.floor(((saved.page-1)/math.max(1,saved.count-1))*(document.count-1))+1 end
     self.nav=Nav.new(document.count,page)
     self.screen_name='reader';self.boundary=false;self.chrome_hidden=false;self.zoom=self:loadBookSettings();self.pan_x=0
-    self:renderPage();self:saveProgress();self:refresh()
+    self:renderPage();self:saveProgress(true);self:refresh()
 end
 function App:renderPageUncached()
     if self.page_image then self.page_image:free();self.page_image=nil end
@@ -266,14 +278,14 @@ function App:paintReader(bb)
             {text='Library',x=0,w=100,fn=function() self:closeBook() end},
             {text='Options',x=300,w=100,fn=function() self:readerOptions() end},
             {text='Hide',x=400,w=90,fn=function() self:toggleChrome() end},
-            {text='Quit ×',x=490,w=110,fn=function() self:quit() end},
+            {text='Exit',x=490,w=110,fn=function() self:quit() end},
         }
         for _,c in ipairs(controls) do
             require('appearance').button(bb,self,c.text,self:s(c.x+4),self:s(2),self:s(c.w-8),self:s(43))
             self:hit(self:s(c.x),0,self:s(c.w),self:s(47),c.fn)
         end
         require('appearance').button(bb,self,'',self:s(104),self:s(2),self:s(192),self:s(43))
-        self:label(bb,self.book.title,self:s(116),self:s(13),13,false,self:s(150))
+        self:centerLabel(bb,self.book.title,self:s(106),self:s(2),self:s(168),self:s(43),13,true)
         self:label(bb,'▾',self:s(278),self:s(13),13,true,self:s(20))
         self:hit(self:s(100),0,self:s(200),self:s(47),function() self:chapterDropdown() end)
     end
@@ -287,7 +299,7 @@ function App:paintReader(bb)
     if not self.chrome_hidden then
     bb:paintRect(margin,foot-self:s(6),self.w-2*margin,1,BB.Color8(160))
     self:label(bb,self.nav.page..' / '..self.nav.count,margin,foot+self:s(7),13,true,self:s(130))
-    self:label(bb,self.state.fit=='edge' and 'Edge-to-edge' or self.state.fit=='width' and 'Fit width' or 'Fit page',self:s(240),foot+self:s(7),12,false,self:s(120))
+    self:label(bb,self.state.fit=='smart' and 'Smart fit' or self.state.fit=='edge' and 'Edge-to-edge' or self.state.fit=='width' and 'Fit width' or 'Fit page',self:s(240),foot+self:s(7),12,false,self:s(120))
     self:label(bb,self.state.direction:upper(),self.w-self:s(60),foot+self:s(7),12,true,self:s(50))
     self:hit(0,foot,self.w,self:s(40),function() self:jumpDialog() end)
     end
@@ -344,7 +356,9 @@ function App:closeBook()
 end
 function App:onTap(_,g)
     for _,hit in ipairs(self.hits) do
-        if g.pos.x>=hit.x and g.pos.x<hit.x+hit.w and g.pos.y>=hit.y and g.pos.y<hit.y+hit.h then hit.fn();return true end
+        if g.pos.x>=hit.x and g.pos.x<hit.x+hit.w and g.pos.y>=hit.y and g.pos.y<hit.y+hit.h then
+            if not self.doc or hit.h<=self:s(48) then require('appearance').press(self,hit) end
+            hit.fn();return true end
     end
     return true
 end
@@ -387,22 +401,22 @@ end
 function App:jumpDialog()
     self:input('Go to page (1-'..self.nav.count..')',function(value)
         local previous=self.nav.page
-        if self.nav:jump(value) then self.navigation_direction=self.nav.page<previous and -1 or 1; self:renderPage();self:saveProgress();self:refresh() else self:message('Enter a valid page number.') end
+        if self.nav:jump(value) then self.navigation_direction=self.nav.page<previous and -1 or 1; self:renderPage();self:saveProgress(true);self:refresh() else self:message('Enter a valid page number.') end
     end)
 end
 function App:readerOptions() require('options').show(self) end
 function App:libraryActions()
     self:menu('Your library',{
         {text='Import PDF, EPUB or CBZ',callback=function() self:chooseFile('/mnt/us/documents') end},
-        {text='Followed series / Check updates',callback=function()self:followedSeries()end},
+        {text='Series updates',callback=function()self:followedSeries()end},
         {text='Storage',callback=function()self:showStorage()end},
         {text='Book downloads',callback=function()self:bookDownloadsMenu()end},
+        {text='Remote browser (Mac)',callback=function()require('browser').remote(self)end},
         {text='Send to Yomigami',callback=function()require('wifi_receive').show(self)end},
         {text='Recently deleted',callback=function() self:trashMenu() end},
         {text='Options',callback=function() self:readerOptions() end},
         {text='Rescan library',callback=function() self:scan() end},
-        {text='About Yomigami',callback=function() self:message('Yomigami 0.5.0 alpha\nIndependent reader and library.\nPrivate KOReader-derived runtime and MuPDF; Rakuyomi source engine.\nAGPL-3.0. Device validation pending.') end},
-        {text='Exit to Kindle',callback=function() self:quit() end},
+        {text='About Yomigami',callback=function() self:message('Yomigami 0.5.0\nBuilt with KOReader, MuPDF and Rakuyomi.\nAGPL-3.0') end},
     })
 end
 function App:chooseFile(path)

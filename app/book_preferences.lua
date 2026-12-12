@@ -22,6 +22,7 @@ end
 function App:loadBookSettings()
     local saved=self.state.book_settings[self:readingKey()] or {}
     for k,v in pairs(keys)do local x=saved[k];if x==nil then x=self.state.reading_defaults[k]end;if x==nil then x=v end;self.state[k]=x end
+    if self.book.format=='CBZ' and not saved.fit and self.state.fit=='page' and not self.state.autocrop then self.state.fit='smart' end
     return math.max(1,math.min(4,tonumber(saved.zoom) or 1))
 end
 function App:restoreReadingDefaults()

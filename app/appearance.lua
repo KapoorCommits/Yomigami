@@ -21,16 +21,39 @@ function A.icon(bb,name,cx,cy,size,color,stroke)
     end
 end
 function A.card(bb,a,x,y,w,h,selected)
-    local radius=a:s(7)
-    bb:paintRoundedRect(x,y,w,h,BB.Color8(selected and 235 or 248),radius)
-    bb:paintBorder(x,y,w,h,math.max(1,a:s(.65)),BB.Color8(selected and 165 or 223),radius,true)
+    local radius=a:s(11)
+    bb:paintRoundedRect(x,y,w,h,BB.Color8(selected and 232 or 255),radius)
+    bb:paintBorder(x,y,w,h,math.max(1,a:s(.65)),BB.Color8(selected and 110 or 194),radius,true)
     if selected then bb:paintRoundedRect(x+a:s(1),y+a:s(12),a:s(3),h-a:s(24),BB.COLOR_BLACK,a:s(1))end
 end
 function A.button(bb,a,text,x,y,w,h,active,disabled)
-    local icon=icons[text];local radius=a:s(8)
+    local icon=icons[text];local radius=a:s(12)
     bb:paintRoundedRect(x,y,w,h,active and BB.COLOR_BLACK or BB.Color8(248),radius)
-    if not active then bb:paintBorder(x,y,w,h,math.max(1,a:s(.7)),BB.Color8(disabled and 225 or 175),radius,true)end
+    if not active then bb:paintBorder(x,y,w,h,math.max(1,a:s(.7)),BB.Color8(disabled and 220 or 145),radius,true)end
     if icon then A.icon(bb,icon,x+w/2,y+h/2,a:s(21),disabled and BB.Color8(170) or active and BB.COLOR_WHITE or BB.COLOR_BLACK,a:s(1.6))
     else a:centerLabel(bb,text,x,y,w,h,13,true,active)end
+end
+-- Pulse only the touched control. Restore the backing pixels immediately so
+-- the normal UI update releases it without a sleep or an extra widget paint.
+function A.press(widget,hit)
+    local app=widget.owner or widget
+    if app.state.animation==false then return end
+    local UI=require('ui/uimanager')
+    if UI:getTopmostVisibleWidget()~=widget then return end
+    local screen=require('device').screen
+    local inset=app:s(3)
+    local x,y=math.floor(hit.x+inset),math.floor(hit.y+inset)
+    local w,h=math.floor(hit.w-2*inset),math.floor(hit.h-2*inset)
+    if h>app:s(85) then y=y+h-app:s(5);h=app:s(5) end
+    if w<=0 or h<=0 or x<0 or y<0 or x+w>app.w or y+h>app.h then return end
+    screen.bb:invertRect(x,y,w,h)
+    screen:refreshFast(x,y,w,h)
+    screen.bb:invertRect(x,y,w,h)
+    -- Decide after the tap handler runs. A button-only refresh otherwise
+    -- suppresses UIManager's fallback refresh for a newly opened screen.
+    UI:setDirty(nil,function()
+        if UI:getTopmostVisibleWidget()~=widget then return 'partial' end
+        return 'ui',require('ui/geometry'):new{x=x,y=y,w=w,h=h}
+    end)
 end
 return A

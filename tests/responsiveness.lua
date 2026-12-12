@@ -9,6 +9,12 @@ R.send=function(_,root,path,method,body,done)progress=progress+1;done(true,{type
 for i=1,20 do app:pumpDownloads()end
 assert(writes==0 and job.progress.data.processed==20,'Progress polling must update UI without full-state writes')
 R.send=function(_,root,path,method,body,done)done(false,'connection lost')end
+for n=1,3 do
+    app:pumpDownloads()
+    assert(job.status=='active' and job.poll_errors==n and job.retry_at>os.time() and writes==0)
+    app:pumpDownloads();assert(job.poll_errors==n,'Retry must respect backoff')
+    job.retry_at=0
+end
 app:pumpDownloads();assert(writes==1 and job.status=='failed','Failure transition must be saved')
 job.status='queued';R.send=function(_,root,path,method,body,done)done(true,'new-job')end
 app:pumpDownloads();assert(writes==2 and job.status=='active','New job must be saved')

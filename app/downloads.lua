@@ -7,7 +7,7 @@ return function(App)
 function App:startDownloads()
     self.state.queue=self.state.queue or {}
     -- A new launcher starts a new engine. Re-submit interrupted jobs; the engine reuses cached pages.
-    for _,job in ipairs(self.state.queue) do if job.status=='active' then job.status='queued';job.id=nil end end
+    for _,job in ipairs(self.state.queue) do if job.status=='active' then job.status='queued';job.id=nil;job.polled=nil;job.retry_at=nil;job.poll_errors=nil;job.progress=nil end end
     self.download_tick=function()
         if self.download_stopped then return end
         self:pumpDownloads();UI:scheduleIn(.5,self.download_tick)
@@ -20,24 +20,37 @@ function App:stopDownloads()
     if self.download_tick then UI:unschedule(self.download_tick) end
     self:save()
 end
+function App:queueAndShow(m,chapters)
+    local count=self:enqueueChapters(m,chapters)
+    if count>0 and not self.state.queue_paused then self:pumpDownloads() end
+    self:downloadsMenu(C.seriesKey(m),m.title)
+end
 function App:download(m,c)
-    self:enqueueChapters(m,{c});self:message('Chapter queued. You can continue reading.')
+    self:queueAndShow(m,{c})
 end
 function App:downloadAll(m,chapters)
-    UI:show(require('ui/widget/confirmbox'):new{text='Queue '..#chapters..' chapters of '..m.title..'? Existing complete chapters will be skipped. Downloads continue while Yomigami is open and resume next time.',ok_text='Download all',ok_callback=function()
-        local n=self:enqueueChapters(m,chapters);self:downloadsMenu(C.seriesKey(m),m.title)
-    end})
+    UI:show(require('ui/widget/confirmbox'):new{
+        text='Download '..#chapters..' chapters of '..m.title..'? You can read while they download. If you quit, the queue resumes next time.',
+        ok_text='Download all',ok_callback=function()self:queueAndShow(m,chapters)end})
+end
+function App:retryChapters(key)
+    for _,j in ipairs(self.state.queue)do
+        if j.status=='failed' and (not key or C.seriesKey(j.manga)==key)then
+            j.status='queued';j.id=nil;j.error=nil;j.progress=nil;j.poll_errors=nil;j.retry_at=nil
+        end
+    end
+    self:save();self:pumpDownloads()
 end
 function App:enqueueChapters(m,chapters)
     local known={}
-    for _,job in ipairs(self.state.queue) do if job.status~='cancelled' then known[job.key]=job end end
+    for _,job in ipairs(self.state.queue) do if job.key and job.status~='cancelled' then known[job.key]=job end end
     local key=C.seriesKey(m);local meta=self.state.series[key] or {};meta.title=m.title;meta.manga=m;self.state.series[key]=meta
     local offline={}
-    for path,info in pairs(self.state.downloads) do if info.chapter_id and lfs.attributes(path) then offline[info.series_key..':'..info.chapter_id]=true end end
+    for path,info in pairs(self.state.downloads) do if info.series_key==key and info.chapter_id then offline[key..':'..info.chapter_id]=path end end
     local count=0
     for _,c in ipairs(chapters) do
         local id=key..':'..c.id;local old=known[id]
-        if not offline[id] and (not old or old.status=='failed' or old.status=='complete' and (not old.path or not lfs.attributes(old.path))) then
+        if not (offline[id] and lfs.attributes(offline[id])) and (not old or old.status=='failed' or old.status=='complete' and (not old.path or not lfs.attributes(old.path))) then
             if old then old.status='cancelled' end
             self.state.queue[#self.state.queue+1]={key=id,manga=m,chapter=c,title=m.title..' / '..(c.title or c.id),status='queued'}
             known[id]=self.state.queue[#self.state.queue];count=count+1
@@ -48,7 +61,7 @@ end
 function App:pumpDownloads()
     if self.queue_busy or self.state_error then return end
     local active=0;local poll
-    for _,job in ipairs(self.state.queue) do if job.status=='active' then active=active+1;if not poll or (job.polled or 0)<(poll.polled or 0) then poll=job end end end
+    for _,job in ipairs(self.state.queue) do if job.status=='active' then active=active+1;if (job.retry_at or 0)<=os.time() and (not poll or (job.polled or 0)<(poll.polled or 0)) then poll=job end end end
     local pending
     if active<3 and not self.state.queue_paused then for _,job in ipairs(self.state.queue) do if job.status=='queued' then pending=job;break end end end
     if pending then
@@ -63,13 +76,23 @@ function App:pumpDownloads()
     local path,method,body
     if pending then
         path='/jobs/download-chapter';method='POST';body={source_id=C.sourceId(job.manga),manga_id=job.manga.id,chapter_id=job.chapter.id}
-    else path='/jobs/'..C.encode(job.id);job.polled=os.time() end
+    else
+        path='/jobs/'..C.encode(job.id)
+        self.poll_order=(self.poll_order or 0)+1;job.polled=self.poll_order
+    end
     R:send(self.root,path,method,body,function(ok,result)
         self.queue_busy=false
         if job.status=='cancelled' then
             if pending and ok then R:send(self.root,'/jobs/'..C.encode(result),'DELETE',nil,function()end) end
             return
         end
+        -- Retry a lost status check against the same ID. Never repeat an uncertain POST.
+        if not ok and not pending and (job.poll_errors or 0)<3 then
+            job.poll_errors=(job.poll_errors or 0)+1
+            job.retry_at=os.time()+2^job.poll_errors
+            return
+        end
+        job.poll_errors=nil;job.retry_at=nil
         if not ok then
             job.status='failed';job.error=tostring(result)
         elseif pending then job.id=result;job.status='active'
@@ -103,7 +126,7 @@ function App:manageDownloads()
         {text='Cancel all downloads',callback=function()self:confirmBulkDownloads('manga',false)end},
         {text='Clear failed & queued',callback=function()self:confirmBulkDownloads('manga',true)end},
         {text='Refresh',callback=function()self:manageDownloads()end},
-        {text='Retry failed chapters ('..counts.failed..')',callback=function()for _,j in ipairs(self.state.queue) do if j.status=='failed' then j.status='queued';j.id=nil;j.error=nil end end;self:save()end},
+        {text='Retry failed chapters ('..counts.failed..')',callback=function()self:retryChapters()end},
     }
     for _,j in ipairs(self.state.queue) do
         local job=j

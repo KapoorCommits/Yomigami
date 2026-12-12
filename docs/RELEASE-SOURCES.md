@@ -1,10 +1,10 @@
-# Sources for the 0.5.0 release
+# Sources for the 0.6.0 release
 
 The installer packages Yomigami’s Lua application, the official KOReader kindlehf
 v2026.07.1 runtime with the changes in `docs/runtime.patch`, and Rakuyomi’s v1.43.4
 kindlehf source engine. It does not require a separately installed KOReader.
 
-Download **Yomigami-0.5.0-Sources.tar.gz** from the same GitHub release as the installer.
+Download **Yomigami-0.6.0-Sources.tar.gz** from the same GitHub release as the installer.
 It contains:
 
 - `yomigami/`: application source, local packaging scripts, notices, build guide and runtime patch.
