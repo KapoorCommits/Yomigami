@@ -33,9 +33,31 @@ cleanup() {
 }
 trap cleanup EXIT HUP INT TERM
 mkdir -p "$YOMIGAMI_HOME/library" "$KO_HOME" "$YOMIGAMI_HOME/sources"
-# Offline books remain usable if the optional source engine fails.
-if [ -x "$ROOT/engine/server" ]; then
-    "$ROOT/engine/server" "$YOMIGAMI_HOME/sources" >>"$YOMIGAMI_HOME/source.log" 2>&1 &
-    ENGINE_PID=$!
-fi
-"$ROOT/runtime/yomigami-runtime.sh" "$@"
+# A request is valid only after this reader session creates it.
+rm -f "$YOMIGAMI_HOME/browser-request"
+while :; do
+    if [ -x "$ROOT/engine/server" ]; then
+        "$ROOT/engine/server" "$YOMIGAMI_HOME/sources" >>"$YOMIGAMI_HOME/source.log" 2>&1 &
+        ENGINE_PID=$!
+    fi
+    READER_STATUS=0
+    "$ROOT/runtime/yomigami-runtime.sh" "$@" || READER_STATUS=$?
+    if [ -n "$ENGINE_PID" ]; then
+        kill "$ENGINE_PID" 2>/dev/null || true
+        wait "$ENGINE_PID" 2>/dev/null || true
+        ENGINE_PID=''
+    fi
+    [ -f "$YOMIGAMI_HOME/browser-request" ] || exit "$READER_STATUS"
+    ADDRESS=''
+    IFS= read -r ADDRESS < "$YOMIGAMI_HOME/browser-request" || true
+    rm -f "$YOMIGAMI_HOME/browser-request"
+    [ "$READER_STATUS" = 0 ] || exit "$READER_STATUS"
+    case "$ADDRESS" in http://*|https://*) ;; *) echo 'Rejected browser address'; continue;; esac
+    if [ -f "$ROOT/browser/run.sh" ]; then
+        # Quoted argv only. Never evaluate a URL as a shell command.
+        BROWSER_STATUS=0
+        sh "$ROOT/browser/run.sh" "$ADDRESS" >>"$YOMIGAMI_HOME/browser.log" 2>&1 || BROWSER_STATUS=$?
+        printf 'Browser returned with status %s\n' "$BROWSER_STATUS"
+    fi
+    # Always reopen the library after Exit or browser failure.
+done

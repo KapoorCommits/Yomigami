@@ -1,0 +1,9 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mac browser · Yomigami</title><link rel="stylesheet" href="/style.css"></head><body>
+<header><strong>Mac browser</strong><span id="status">Connecting…</span></header>
+<form id="navigate"><input id="address" aria-label="Website address or search" placeholder="Website or search" autocomplete="off"><button>Go</button></form>
+<nav><button data-action="back">Back</button><button data-action="forward">Next</button><button data-action="reload">Reload</button><button data-scroll="-1">Up</button><button data-scroll="1">Down</button><button id="tabs">Tabs</button></nav>
+<select id="tablist" hidden aria-label="Browser tabs"></select>
+<img id="screen" alt="Browser page rendered on your Mac">
+<form id="typing"><input id="text" type="password" aria-label="Text to send to selected remote field" placeholder="Tap a page field, then type here" autocomplete="off"><button>Send</button><button type="button" id="show">Show</button></form>
+<div class="keys"><button data-key="Backspace">Delete</button><button data-key="Tab">Next field</button><button data-key="Enter">Enter</button><button data-key="Escape">Escape</button></div>
+<p>Pages run on your Mac. Use the Kindle toolbar’s Exit to return to Yomigami.</p><script src="/client.js"></script></body></html>

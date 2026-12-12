@@ -8,7 +8,14 @@ assert(tight.w<safe.w and tight.x*400<=114 and (tight.x+tight.w)*400>=280)
 b:fill(BB.COLOR_WHITE);local blank=C.bounds(b,true);assert(blank.w==1 and blank.h==1);b:free()
 local doc=require('document').open(os.getenv('YOMIGAMI_APP')..'/../build/crop-fixture.cbz')
 local image,h,w=doc:render(1,400,600,'edge',0,1,0,1,false)
-assert(image:getWidth()>=399 and h>=image:getHeight());image:free();doc:close()
+assert(image:getWidth()>=399 and h>=image:getHeight());image:free()
+for _,height in ipairs({260,600,920})do
+    local smart,ph,pw=doc:render(1,400,height,'smart',0,1,0,1,true)
+    assert(ph<=height and pw<=400 and (ph>=height-1 or pw>=399))
+    assert(smart:getWidth()==pw and smart:getHeight()==ph)
+    smart:free()
+end
+doc:close()
 local book;for _,v in ipairs(app.books)do if v.format=='CBZ' then book=v;break end end
 app:openBook(book);app.state.fit='edge';app:renderPage();app:saveProgress();app:closeBook();app:openBook(book);assert(app.state.fit=='edge')
 app.state.fit='page';app.state.autocrop=false;app.zoom=1;app.nav:jump(1);app:renderPage()

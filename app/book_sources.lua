@@ -37,13 +37,24 @@ function B.search(source,q,page,root)
         return {books=books,more=type(data.links)=='table' and type(data.links.next)=='string'}
     end
     if source=='gutenberg' then
-        local data=json.decode(B.get('https://gutendex.com/books/?languages=en&search='..E(q)..'&page='..page))
+        -- Use the publisher's OPDS feed. It also lists subject/category links,
+        -- so only accept numeric ebook entries and build URLs on the trusted host.
+        local offset=(math.max(1,tonumber(page) or 1)-1)*25
+        local url='https://www.gutenberg.org/ebooks/search.opds/?query='..E(q)
+        local feed=B.get(url..(offset>0 and '&start_index='..(offset+1) or ''))
+        assert(feed:find('<feed') and feed:find('</feed>'),'Gutenberg returned an invalid catalog.')
+        local decode=require('util').htmlEntitiesToUtf8
         local books={}
-        for _,b in ipairs(data.results or {})do
-            local url=b.formats['application/epub+zip'];local pdf=b.formats['application/pdf']
-            if url or pdf then books[#books+1]={title=b.title,author=b.authors[1] and b.authors[1].name or '',url=pdf or url,format=pdf and 'PDF' or 'EPUB',id=tostring(b.id)}end
+        for entry in feed:gmatch('<entry[^>]*>(.-)</entry>')do
+            local id=entry:match('href="/ebooks/(%d+)%.opds"')
+            local title=entry:match('<title[^>]*>(.-)</title>')
+            if id and title then
+                local author=entry:match('<content[^>]*>(.-)</content>') or ''
+                books[#books+1]={title=decode(title),author=decode(author),id=id,format='EPUB',
+                    url='https://www.gutenberg.org/ebooks/'..id..'.epub3.images'}
+            end
         end
-        return {books=books,more=type(data.next)=='string'}
+        return {books=books,more=feed:find('rel="next"',1,true)~=nil}
     elseif source=='archive' then
         local query='mediatype:texts AND (format:"Text PDF" OR format:"Image Container PDF") AND NOT access-restricted-item:true AND ('..q..')'
         local data=json.decode(B.get('https://archive.org/advancedsearch.php?q='..E(query)..'&fl%5B%5D=identifier&fl%5B%5D=title&rows=20&page='..page..'&output=json'))

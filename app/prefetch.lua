@@ -68,14 +68,17 @@ function App:schedulePrefetch()
             end
             UI:scheduleIn(.12,self.prefetch_tick);return
         end
-        i=i+1;local n=targets[i];if not n then return end
-        local key=n..'/0/0'
+        local n,key
+        repeat
+            i=i+1;n=targets[i];if not n then return end
+            key=n..'/0/0'
+        until not self.page_cache[key]
         if not self.page_cache[key]then
             local ok,image,h,w,transform=pcall(self.doc.render,self.doc,n,self.w,self:readerHeight(),self.state.fit,0,self.zoom,0,self.state.contrast,self.state.autocrop)
             if ok then self.page_cache[key]={page=n,image=image,h=h,w=w,transform=transform};self:trimPageCache()end
         end
         UI:scheduleIn(.12,self.prefetch_tick)
     end
-    UI:scheduleIn(.4,self.prefetch_tick)
+    UI:scheduleIn(.09,self.prefetch_tick)
 end
 end

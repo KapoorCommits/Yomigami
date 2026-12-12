@@ -24,9 +24,9 @@ app:openBook(book);assert(app.nav.page==2)
 app:readerOptions();assert(#UI._window_stack==2)
 local menu=UI._window_stack[#UI._window_stack].widget
 local bb=BB.new(app.w,app.h,BB.TYPE_BB8);menu:paintTo(bb);bb:free()
-for _,hit in ipairs(menu.hits) do if hit.id=='fit-page' then hit.fn();break end end
+for _,hit in ipairs(menu.hits) do if hit.id=='fit-smart' then hit.fn();break end end
 menu:onClose();assert(#UI._window_stack==1)
-assert(app.state.fit=='page')
+assert(app.state.fit=='smart')
 app:closeBook();app.filter='PDFs';assert(#app:items()==5);app.filter='Manga';assert(#app:items()==1);app.filter='All'
 app:input('Test input',function() end)
 local dialog=UI._window_stack[#UI._window_stack].widget;UI:close(dialog)

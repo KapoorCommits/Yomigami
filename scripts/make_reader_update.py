@@ -15,6 +15,8 @@ canonical=(r/'launcher/Yomigami.sh').read_text().replace('# Icon: /mnt/us/yomiga
 (out/'Yomigami.sh').write_text(canonical)
 (out/'version.txt').write_text(json.loads((r/'runtime-lock.json').read_text())['app']+'\n')
 entries=[(out/'version.txt','app/version.txt')]+[(file,'app/'+file.name) for file in files]+[(r/'assets/icon.png','icon.png'),(out/'Yomigami.sh','Yomigami.sh')]
+entries.append((r/'launcher/launch.sh','launch.sh'))
+entries.extend((p,'browser/'+p.name) for p in sorted((r/'browser').iterdir()) if p.suffix in ('.sh','.js'))
 with tarfile.open(out/'payload.tar.gz','w:gz') as archive:
     for file,name_in_tar in entries:archive.add(file,arcname=name_in_tar)
 digest=hashlib.sha256((out/'payload.tar.gz').read_bytes()).hexdigest()
@@ -49,7 +51,14 @@ rollback() {
    [ ! -d "$ROOT/app" ] || mv "$ROOT/app" "$STAGE/failed-app"
    mv "$BACKUP/app" "$ROOT/app"
   fi
-  if [ "$ART_READY" = 1 ]; then restore_art; fi
+  if [ "$ART_READY" = 1 ]; then
+   restore_art
+   cp -p "$BACKUP/launch.sh" "$ROOT/launch.sh"
+   while read -r name; do
+     if [ -f "$BACKUP/browser/$name" ]; then cp -p "$BACKUP/browser/$name" "$ROOT/browser/$name"
+     else rm -f "$ROOT/browser/$name"; fi
+   done < "$BACKUP/browser-files"
+ fi
   sync
   eips 1 3 "Update failed. Previous reader preserved."
  fi
@@ -71,8 +80,18 @@ for pair in "icon.png:$ROOT/icon.png" "Yomigami.sh:$DOC/Yomigami.sh" "cache.png:
  key=${pair%%:*}; dest=${pair#*:}
  [ ! -f "$dest" ] || cp -p "$dest" "$BACKUP/$key"
 done
+mkdir -p "$ROOT/browser" "$BACKUP/browser"
+cp -p "$ROOT/launch.sh" "$BACKUP/launch.sh"
+for f in "$STAGE/browser/"*; do
+ name=${f##*/}
+ echo "$name" >> "$BACKUP/browser-files"
+ [ ! -f "$ROOT/browser/$name" ] || cp -p "$ROOT/browser/$name" "$BACKUP/browser/$name"
+done
 sync
 ART_READY=1
+chmod 755 "$STAGE/launch.sh"
+mv "$STAGE/launch.sh" "$ROOT/launch.sh"
+for f in "$STAGE/browser/"*; do mv "$f" "$ROOT/browser/${f##*/}"; done
 mv "$ROOT/app" "$BACKUP/app"
 SWAPPED=1
 mv "$STAGE/app" "$ROOT/app"

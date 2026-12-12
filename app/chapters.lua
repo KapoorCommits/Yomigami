@@ -3,8 +3,10 @@ local UI=require('ui/uimanager')
 local Input=require('ui/widget/container/inputcontainer')
 local Gesture=require('ui/gesturerange')
 local BB=require('ffi/blitbuffer')
-local Doc=require('document')
-local C=Input:extend{}
+local C=Input:extend{covers_fullscreen=true}
+-- Chapter lists, catalogs and transfer views replace the entire page, even
+-- when another widget already requested a small refresh in this frame.
+function C:onShow()UI:setDirty(self,'partial')end
 function C:init()
     local a=self.owner;self.dimen=a.dimen;self.hits={}
     self.ges_events={Tap={Gesture:new{ges='tap',range=self.dimen}},Swipe={Gesture:new{ges='swipe',range=self.dimen}}}
@@ -15,9 +17,8 @@ function C:init()
     local index=1
     for i,b in ipairs(self.series.chapters) do if b.path==self.last then index=i end end
     self.page=math.floor((index-1)/self.per)+1
-    local doc
-    local ok,image=pcall(function()doc=Doc.open(self.series.cover_path or self.series.chapters[1].path);return doc:render(1,a:s(68),a:s(102),'page',0)end)
-    if doc then doc:close()end;if ok then self.cover=image end
+    local thumb=a:cover({path=self.series.cover_path or self.series.chapters[1].path},a:s(68),a:s(102))
+    if thumb then self.cover=thumb:copy() end
 end
 function C:onCloseWidget()if self.cover then self.cover:free();self.cover=nil end end
 function C:onClose()UI:close(self);self.owner:refresh();return true end
@@ -67,6 +68,6 @@ function C:onNext()return self:move(1)end
 function C:onPrevious()return self:move(-1)end
 function C:onSwipe(_,g)if g.direction=='west' then self:onNext()elseif g.direction=='east' then self:onPrevious()end;return true end
 function C:onTap(_,g)
-    for _,h in ipairs(self.hits) do if g.pos.x>=h.x and g.pos.x<h.x+h.w and g.pos.y>=h.y and g.pos.y<h.y+h.h then h.fn();break end end;return true
+    for _,h in ipairs(self.hits) do if g.pos.x>=h.x and g.pos.x<h.x+h.w and g.pos.y>=h.y and g.pos.y<h.y+h.h then require('appearance').press(self,h);h.fn();break end end;return true
 end
 return C

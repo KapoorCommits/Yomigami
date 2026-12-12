@@ -13,7 +13,11 @@ for name in ('plugins','ota'):
     p=RUNTIME/name
     if p.exists():shutil.rmtree(p)
 (RUNTIME/'plugins').mkdir()
-shutil.copytree(ROOT/'app',APP/'app')
+(APP/'app').mkdir()
+for file in (ROOT/'app').glob('*.lua'):shutil.copy2(file,APP/'app'/file.name)
+(APP/'browser').mkdir()
+for file in (ROOT/'browser').iterdir():
+    if file.suffix in ('.sh','.js'):shutil.copy2(file,APP/'browser'/file.name)
 (APP/'engine').mkdir()
 shutil.copy2(ROOT/('build/source-kindle-'+json.loads((ROOT/'runtime-lock.json').read_text())['source_engine_release'])/'rakuyomi.koplugin/server',APP/'engine/server')
 (APP/'engine/server').chmod(0o755)
@@ -64,10 +68,10 @@ lock=json.loads((ROOT/'runtime-lock.json').read_text())
 (ROOT/'runtime-lock.json').write_text(json.dumps(lock,indent=2))
 files={str(f.relative_to(OUT)):hashlib.sha256(f.read_bytes()).hexdigest() for f in OUT.rglob('*') if f.is_file()}
 (ROOT/'dist/manifest.json').write_text(json.dumps(files,indent=2))
-zip_path=ROOT/'dist/Yomigami-0.5.0-kindlehf.zip'
+zip_path=ROOT/'dist/Yomigami-0.6.0-kindlehf.zip'
 with zipfile.ZipFile(zip_path,'w',zipfile.ZIP_DEFLATED) as z:
     for f in OUT.rglob('*'):
         if f.is_file():z.write(f,f.relative_to(OUT))
-with tarfile.open(ROOT/'dist/yomigami-0.5.0.tar.gz','w:gz') as t:
+with tarfile.open(ROOT/'dist/yomigami-0.6.0.tar.gz','w:gz') as t:
     t.add(APP,arcname='yomigami')
 print(f'Packaged {len(files)} files; {zip_path.stat().st_size/1024/1024:.1f} MiB zip')
